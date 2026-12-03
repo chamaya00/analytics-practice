@@ -1,0 +1,63 @@
+# Kata properties: the answer check and the unit tests for stg_order_placed.
+version: 2
+models:
+- name: stg_order_placed
+  config:
+    enabled: false  # kata: set to true to start, and every switch below
+  description: Kata 2. One row per order_id from order_placed, props typed into columns.
+  columns:
+  - name: order_id
+    data_tests:
+    - unique
+    - not_null
+  data_tests:
+  - matches_expected:
+      arguments:
+        expected: ref('expected_k2_order_placed')
+        columns:
+        - order_id
+        - visitor_id
+        - session_id
+        - placed_day
+        - city
+        - currency
+        - restaurant_slug
+        - amount_minor
+        - item_count
+        - wallet_paid
+unit_tests:
+- name: k2_a_repeated_order_id_keeps_the_first_and_counts_both
+  model: stg_order_placed
+  given:
+  - input: ref('stg_events_clean')
+    rows:
+    - event_id: e1
+      visitor_id: v1
+      session_id: s1
+      event_name: order_placed
+      received_at: '2026-11-05 10:00:00'
+      received_day: '2026-11-05'
+      props: '{"order_id":"o1","amount_minor":2500,"item_count":2,"city":"sf","currency":"USD","restaurant_slug":"bay-grain-bowls","wallet_paid":true}'
+    - event_id: e2
+      visitor_id: v1
+      session_id: s1
+      event_name: order_placed
+      received_at: '2026-11-05 10:00:04'
+      received_day: '2026-11-05'
+      props: '{"order_id":"o1","amount_minor":9900,"item_count":9,"city":"sf","currency":"USD","restaurant_slug":"bay-grain-bowls","wallet_paid":true}'
+    - event_id: e3
+      visitor_id: v1
+      session_id: s1
+      event_name: cart_viewed
+      received_at: '2026-11-05 09:59:00'
+      received_day: '2026-11-05'
+      props: '{"amount_minor":2500}'
+  expect:
+    rows:
+    - order_id: o1
+      amount_minor: 2500
+      item_count: 2
+      wallet_paid: true
+      placed_rows: 2
+  config:
+    enabled: false  # kata: set to true

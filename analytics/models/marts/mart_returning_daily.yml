@@ -1,0 +1,46 @@
+# Kata properties: the answer check and the unit tests for mart_returning_daily.
+version: 2
+models:
+- name: mart_returning_daily
+  config:
+    enabled: false  # kata: set to true to start, and every switch below
+  description: 'Kata 7. M3: browsers active on day D, and those also active on some day in [D-7, D-1].'
+  data_tests:
+  - matches_expected:
+      arguments:
+        expected: ref('expected_k7_returning_daily')
+        columns:
+        - day
+        - active_browsers
+        - returning_browsers
+unit_tests:
+- name: k7_eight_days_ago_is_not_returning
+  model: mart_returning_daily
+  given:
+  - input: ref('stg_events_clean')
+    rows:
+    - event_id: a1
+      visitor_id: seven
+      received_day: '2026-11-03'
+    - event_id: a2
+      visitor_id: seven
+      received_day: '2026-11-10'
+    - event_id: b1
+      visitor_id: eight
+      received_day: '2026-11-02'
+    - event_id: b2
+      visitor_id: eight
+      received_day: '2026-11-10'
+  expect:
+    rows:
+    - day: '2026-11-02'
+      active_browsers: 1
+      returning_browsers: 0
+    - day: '2026-11-03'
+      active_browsers: 1
+      returning_browsers: 0
+    - day: '2026-11-10'
+      active_browsers: 2
+      returning_browsers: 1
+  config:
+    enabled: false  # kata: set to true

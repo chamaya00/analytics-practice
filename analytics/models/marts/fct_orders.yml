@@ -1,0 +1,56 @@
+# Kata properties: the answer check and the unit tests for fct_orders.
+version: 2
+models:
+- name: fct_orders
+  config:
+    enabled: false  # kata: set to true to start, and every switch below
+  description: Kata 4. One row per order, with its first restaurant rating, driver rating and tip. Port of analytics.orders (a subset).
+  columns:
+  - name: order_id
+    data_tests:
+    - unique
+    - not_null
+  data_tests:
+  - matches_expected:
+      arguments:
+        expected: ref('expected_k4_orders')
+        columns:
+        - order_id
+        - visitor_id
+        - session_id
+        - placed_day
+        - city
+        - currency
+        - restaurant_slug
+        - amount_minor
+        - item_count
+        - wallet_paid
+        - restaurant_stars
+        - driver_stars
+        - tip_amount_minor
+unit_tests:
+- name: k4_first_rating_wins
+  model: fct_orders
+  given:
+  - input: ref('stg_order_placed')
+    rows:
+    - order_id: o1
+      visitor_id: v1
+  - input: ref('stg_events_clean')
+    rows:
+    - event_id: r1
+      event_name: rating_submitted
+      received_at: '2026-11-05 10:30:00'
+      props: '{"order_id":"o1","stars":4,"tags":[]}'
+    - event_id: r2
+      event_name: rating_submitted
+      received_at: '2026-11-05 10:31:00'
+      props: '{"order_id":"o1","stars":1,"tags":[]}'
+  expect:
+    rows:
+    - order_id: o1
+      restaurant_stars: 4
+      driver_stars: null
+      tip_amount_minor: null
+  config:
+    enabled: false  # kata: set to true

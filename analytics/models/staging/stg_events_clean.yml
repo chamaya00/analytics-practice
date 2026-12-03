@@ -1,0 +1,34 @@
+# Kata properties: the answer check and the unit tests for stg_events_clean.
+version: 2
+models:
+- name: stg_events_clean
+  config:
+    enabled: false  # kata: set to true to start, and every switch below
+  description: Kata 1. stg_events without any visitor who has an internal row. Port of public.events_clean.
+  data_tests:
+  - matches_expected:
+      arguments:
+        expected: ref('expected_k1_clean_event_ids')
+        columns:
+        - event_id
+unit_tests:
+- name: k1_one_internal_row_removes_the_whole_visitor
+  model: stg_events_clean
+  given:
+  - input: ref('stg_events')
+    rows:
+    - event_id: e1
+      visitor_id: owner
+      is_internal: false
+    - event_id: e2
+      visitor_id: owner
+      is_internal: true
+    - event_id: e3
+      visitor_id: guest
+      is_internal: false
+  expect:
+    rows:
+    - event_id: e3
+      visitor_id: guest
+  config:
+    enabled: false  # kata: set to true

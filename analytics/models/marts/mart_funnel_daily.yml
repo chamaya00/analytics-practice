@@ -1,0 +1,46 @@
+# Kata properties: the answer check and the unit tests for mart_funnel_daily.
+version: 2
+models:
+- name: mart_funnel_daily
+  config:
+    enabled: false  # kata: set to true to start, and every switch below
+  description: Kata 6. Distinct browsers per received day at each funnel step (a simplified M4).
+  data_tests:
+  - matches_expected:
+      arguments:
+        expected: ref('expected_k6_funnel_daily')
+        columns:
+        - day
+        - s1_home
+        - s2_restaurant
+        - s3_cart
+        - s4_checkout
+        - s5_order
+unit_tests:
+- name: k6_a_browser_counts_once_per_step_and_late_rows_move_day
+  model: mart_funnel_daily
+  given:
+  - input: ref('stg_events_clean')
+    rows:
+    - event_id: e1
+      visitor_id: v1
+      event_name: home_viewed
+      received_day: '2026-11-05'
+    - event_id: e2
+      visitor_id: v1
+      event_name: home_viewed
+      received_day: '2026-11-05'
+    - event_id: e3
+      visitor_id: v1
+      event_name: restaurant_opened
+      received_day: '2026-11-06'
+  expect:
+    rows:
+    - day: '2026-11-05'
+      s1_home: 1
+      s2_restaurant: 0
+    - day: '2026-11-06'
+      s1_home: 0
+      s2_restaurant: 1
+  config:
+    enabled: false  # kata: set to true

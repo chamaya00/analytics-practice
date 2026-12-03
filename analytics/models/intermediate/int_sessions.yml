@@ -1,0 +1,62 @@
+# Kata properties: the answer check and the unit tests for int_sessions.
+version: 2
+models:
+- name: int_sessions
+  config:
+    enabled: false  # kata: set to true to start, and every switch below
+  description: Kata 3. One row per tab session. Port of analytics.sessions (a subset of its columns).
+  columns:
+  - name: session_id
+    data_tests:
+    - unique
+    - not_null
+  data_tests:
+  - matches_expected:
+      arguments:
+        expected: ref('expected_k3_sessions')
+        columns:
+        - session_id
+        - visitor_id
+        - session_day
+        - event_rows
+        - source
+        - ordered
+        - orders
+unit_tests:
+- name: k3_source_precedence
+  description: utm_source beats the referrer, a session with no session_started is (unknown), and no referrer is (direct).
+  model: int_sessions
+  given:
+  - input: ref('stg_events_clean')
+    rows:
+    - event_id: a1
+      visitor_id: v1
+      session_id: s1
+      event_name: home_viewed
+      received_at: '2026-11-05 10:00:00'
+      occurred_at: '2026-11-05 10:00:00'
+      props: '{"city":"sf"}'
+    - event_id: b1
+      visitor_id: v2
+      session_id: s2
+      event_name: session_started
+      received_at: '2026-11-05 11:00:00'
+      occurred_at: '2026-11-05 11:00:00'
+      props: '{"referrer_host":"google.com","utm_source":"linkedin","utm_medium":"social","utm_campaign":"x"}'
+    - event_id: c1
+      visitor_id: v3
+      session_id: s3
+      event_name: session_started
+      received_at: '2026-11-05 12:00:00'
+      occurred_at: '2026-11-05 12:00:00'
+      props: '{"referrer_host":"(none)","utm_source":"(none)","utm_medium":"(none)","utm_campaign":"(none)"}'
+  expect:
+    rows:
+    - session_id: s1
+      source: (unknown)
+    - session_id: s2
+      source: linkedin
+    - session_id: s3
+      source: (direct)
+  config:
+    enabled: false  # kata: set to true

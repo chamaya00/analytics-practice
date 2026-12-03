@@ -1,0 +1,16 @@
+# Profiles live in the project so a Codespace or CI runner needs no setup.
+# Run dbt from this folder with DBT_PROFILES_DIR=. (the Makefile does).
+analytics_practice:
+  target: synthetic
+  outputs:
+    # Synthetic data from scripts/generate_synthetic.py. Safe to share, safe in CI.
+    synthetic:
+      type: duckdb
+      path: "{{ env_var('DUCKDB_PATH', 'data/practice.duckdb') }}"
+      threads: 4
+    # Real events: point RAW_EVENTS_PATH at an owner-only export of
+    # public.events (see README, "Running on real data"). Never commit it.
+    live:
+      type: duckdb
+      path: "{{ env_var('DUCKDB_PATH', 'data/live.duckdb') }}"
+      threads: 4

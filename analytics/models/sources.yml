@@ -1,0 +1,20 @@
+version: 2
+
+sources:
+  - name: raw
+    description: >
+      A copy of public.events. By default it is the synthetic file from
+      scripts/generate_synthetic.py. Set RAW_EVENTS_PATH to read a real,
+      owner-only export instead (README, "Running on real data").
+    meta:
+      external_location: "{{ env_var('RAW_EVENTS_PATH', 'data/events.parquet') }}"
+    tables:
+      - name: events
+        description: One row per event as the store received it. See ADR 0005 and contract 270.
+        columns:
+          - name: id
+            description: The client's random id for the event, used as the retry key.
+          - name: received_at
+            description: The server's clock. Days and windows use this (rule R2).
+          - name: occurred_at
+            description: The device's clock at send time. Used only for order within a browser.
