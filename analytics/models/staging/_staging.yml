@@ -1,0 +1,47 @@
+version: 2
+
+models:
+  - name: stg_events
+    description: One row per event id, typed and deduplicated. The worked example.
+    columns:
+      - name: event_id
+        data_tests: [unique, not_null]
+      - name: visitor_id
+        data_tests: [not_null]
+      - name: session_id
+        data_tests: [not_null]
+      - name: received_day
+        data_tests: [not_null]
+      - name: event_name
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [location_selected, home_viewed, restaurant_opened, cart_viewed,
+                         checkout_viewed, flash_sheet_shown, flash_sheet_closed, order_placed,
+                         tracker_viewed, order_delivered, rating_submitted, session_started,
+                         sign_in_prompt_shown, sign_in_started, sign_in_completed,
+                         wallet_short_shown, tip_sent, driver_rating_submitted]
+
+unit_tests:
+  - name: stg_events_keeps_the_first_copy_of_a_repeated_id
+    description: Two rows share an id. Only the one received first survives.
+    model: stg_events
+    given:
+      # A source read from a file has no table for dbt to copy column types
+      # from, so this fixture is written as SQL instead of rows.
+      - input: source('raw', 'events')
+        format: sql
+        rows: |
+          select 'a' as id, 'v1' as visitor_id, 's1' as session_id, 'home_viewed' as event_name,
+                 timestamp '2026-11-05 10:00:00' as occurred_at, timestamp '2026-11-05 10:00:01' as received_at,
+                 '{"city":"sf"}' as props, null::varchar as variant, false as is_internal, 1 as seq, null::varchar as build
+          union all
+          select 'a', 'v1', 's1', 'home_viewed', timestamp '2026-11-05 10:00:00', timestamp '2026-11-05 10:05:00',
+                 '{"city":"sf"}', null, false, 1, null
+          union all
+          select 'b', 'v1', 's1', 'home_viewed', timestamp '2026-11-05 23:59:00', timestamp '2026-11-06 08:00:00',
+                 '{"city":"sf"}', null, false, 2, null
+    expect:
+      rows:
+        - {event_id: a, received_at: "2026-11-05 10:00:01", received_day: "2026-11-05"}
+        - {event_id: b, received_at: "2026-11-06 08:00:00", received_day: "2026-11-06"}

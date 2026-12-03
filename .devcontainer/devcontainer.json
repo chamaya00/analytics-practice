@@ -1,0 +1,19 @@
+{
+  // A Codespace for the dbt project in analytics/ (ADR 0017).
+  // Open it from GitHub: Code > Codespaces > Create codespace on your branch.
+  // Works in Safari on an iPad. A 2-core machine uses 2 of your free monthly
+  // core hours per hour, so stop it when you're done.
+  "name": "analytics-practice",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": { "version": "22" }
+  },
+  "postCreateCommand": "pip install --quiet -r analytics/requirements.txt && cd analytics && python scripts/generate_synthetic.py",
+  "containerEnv": { "DBT_PROFILES_DIR": "." },
+  "customizations": {
+    "vscode": {
+      "settings": { "terminal.integrated.cwd": "${workspaceFolder}/analytics" }
+    }
+  },
+  "hostRequirements": { "cpus": 2 }
+}

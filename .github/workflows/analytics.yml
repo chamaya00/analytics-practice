@@ -1,0 +1,38 @@
+name: analytics
+
+# Builds the dbt project in analytics/ on synthetic data (ADR 0017).
+# No secrets and read-only: it never touches the live store. A red run here
+# means a model or a test in analytics/ is wrong; it says nothing about the
+# site, which `ci` checks.
+
+on:
+  pull_request:
+    paths:
+      - 'analytics/**'
+      - '.github/workflows/analytics.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'analytics/**'
+      - '.github/workflows/analytics.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  dbt-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: analytics
+    env:
+      DBT_PROFILES_DIR: .
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dbt (pinned in analytics/requirements.txt)
+        run: python3 -m pip install --quiet -r requirements.txt
+      - name: Make synthetic events and the answer files
+        run: python3 scripts/generate_synthetic.py
+      - name: Build every enabled model and run every test
+        run: dbt build

@@ -1,0 +1,46 @@
+# Kata properties: the answer check and the unit tests for fct_events.
+version: 2
+models:
+- name: fct_events
+  config:
+    enabled: false  # kata: set to true to start, and every switch below
+  description: 'Kata 8. Every clean event, built incrementally: each run reprocesses the last day, because the store accepts rows up to a day late.'
+  columns:
+  - name: event_id
+    data_tests:
+    - unique
+    - not_null
+  data_tests:
+  - matches_expected:
+      arguments:
+        expected: ref('expected_k1_clean_event_ids')
+        columns:
+        - event_id
+unit_tests:
+- name: k8_an_incremental_run_reprocesses_the_last_day
+  description: The table already holds rows up to 12:00 on Nov 10. A new run must pick up a row that arrived late (received 13:00 on Nov 9) and skip older ones.
+  model: fct_events
+  overrides:
+    macros:
+      is_incremental: true
+  given:
+  # `this` is the table before the run. On a first build it doesn't exist
+  # yet, so this fixture is written as SQL rather than rows.
+  - input: this
+    format: sql
+    rows: |
+      select 'old' as event_id, timestamp '2026-11-10 12:00:00' as received_at
+  - input: ref('stg_events_clean')
+    rows:
+    - event_id: too_old
+      received_at: '2026-11-09 11:00:00'
+    - event_id: late
+      received_at: '2026-11-09 13:00:00'
+    - event_id: new
+      received_at: '2026-11-10 13:00:00'
+  expect:
+    rows:
+    - event_id: late
+    - event_id: new
+  config:
+    enabled: false  # kata: set to true

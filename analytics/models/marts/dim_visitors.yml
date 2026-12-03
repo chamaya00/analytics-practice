@@ -1,0 +1,46 @@
+# Kata properties: the answer check and the unit tests for dim_visitors.
+version: 2
+models:
+- name: dim_visitors
+  config:
+    enabled: false  # kata: set to true to start, and every switch below
+  description: 'Kata 5. One row per browser: first seen, active days, sessions, first-touch source, orders.'
+  columns:
+  - name: visitor_id
+    data_tests:
+    - unique
+    - not_null
+  data_tests:
+  - matches_expected:
+      arguments:
+        expected: ref('expected_k5_visitors')
+        columns:
+        - visitor_id
+        - first_seen_day
+        - active_days
+        - sessions
+        - first_touch_source
+        - orders
+unit_tests:
+- name: k5_a_browser_with_no_orders_has_zero_not_null
+  model: dim_visitors
+  given:
+  - input: ref('stg_events_clean')
+    rows:
+    - event_id: e1
+      visitor_id: v1
+      session_id: s1
+      event_name: home_viewed
+      received_at: '2026-11-05 10:00:00'
+      received_day: '2026-11-05'
+      occurred_at: '2026-11-05 10:00:00'
+      props: '{"city":"sf"}'
+  - input: ref('fct_orders')
+    rows: []
+  expect:
+    rows:
+    - visitor_id: v1
+      orders: 0
+      first_touch_source: (unknown)
+  config:
+    enabled: false  # kata: set to true

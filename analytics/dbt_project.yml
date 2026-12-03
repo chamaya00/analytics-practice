@@ -1,0 +1,30 @@
+# dbt project for analytics-practice (ADR 0017).
+# Read analytics/README.md first: it says how to run this and where the katas are.
+name: analytics_practice
+version: "0.1.0"
+config-version: 2
+profile: analytics_practice
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages", "logs"]
+
+models:
+  analytics_practice:
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: table
+    marts:
+      +materialized: table
+
+seeds:
+  analytics_practice:
+    # Answer files written by scripts/generate_synthetic.py. The kata tests
+    # compare values as text, so a loaded type never decides a result.
+    +schema: expected
+    +quote_columns: false
+    +delimiter: ","
